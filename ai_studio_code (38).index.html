@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1:1 Kinetic Typography Studio — Customizable Motion Graphics</title>
+  <style>
+    :root {
+      --bg: #05060b;
+      --surface: #0b0e17;
+      --surface-2: #111624;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #eef3ff;
+      --muted: #8492ae;
+      --accent: #46e8ff;
+      --danger: #ff1b3d;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 30% 20%, #0d1222 0%, #040509 75%);
+      color: var(--text);
+      font-family: "Inter", "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .studio {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: minmax(320px, 650px) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .studio {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* LEFT COLUMN: 1:1 STAGE + TRANSPORT */
+    .preview-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .preview-col {
+        position: static;
+      }
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #020308;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8), 0 0 50px rgba(70, 232, 255, 0.06);
+    }
+
+    canvas#stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .transport {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .transport-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    button.btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    button.btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    button.btn.primary {
+      border-color: rgba(70, 232, 255, 0.45);
+      background: rgba(70, 232, 255, 0.13);
+      color: #a9f5ff;
+    }
+
+    button.btn.danger {
+      border-color: rgba(255, 27, 61, 0.5);
+      background: rgba(255, 27, 61, 0.16);
+      color: #ff99a8;
+    }
+
+    .scene-pills {
+      display: flex;
+      gap: 4px;
+      margin-left: auto;
+    }
+
+    .scene-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      border-radius: 5px;
+      width: 27px;
+      height: 26px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: "SF Mono", "Consolas", monospace;
+      cursor: pointer;
+    }
+
+    .scene-pill.active {
+      color: #fff;
+      border-color: var(--accent);
+      background: rgba(70, 232, 255, 0.16);
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timecode {
+      font-family: "SF Mono", "Consolas", monospace;
+      font-size: 11px;
+      color: var(--muted);
+      min-width: 92px;
+    }
+
+    .scrubber {
+      position: relative;
+      flex: 1;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .scrubber-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .scrubber-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--danger) 30%, #fff 70%, #5b8cff);
+    }
+
+    .scrubber-ticks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .scrubber-tick {
+      position: absolute;
+      top: 5px;
+      bottom: 5px;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* RIGHT COLUMN: CUSTOMIZER INPUT BOXES */
+    .editor-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    @media (max-width: 960px) {
+      .editor-col {
+        max-height: none;
+        overflow: visible;
+      }
+    }
+
+    .editor-col::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .editor-col::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #d7e4ff;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .badge {
+      font-family: "SF Mono", "Consolas", monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+
+    .jump-mini {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 10px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .jump-mini:hover {
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(70, 232, 255, 0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 92px;
+      line-height: 1.45;
+      font-family: "SF Mono", "Consolas", monospace;
+      font-size: 12px;
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 32px;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--surface-2);
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* FILE DROP / CHOICE BOX */
+    .file-box {
+      position: relative;
+      border: 1px dashed rgba(70, 232, 255, 0.35);
+      background: rgba(70, 232, 255, 0.04);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .file-box:hover {
+      background: rgba(70, 232, 255, 0.08);
+      border-color: rgba(70, 232, 255, 0.65);
+    }
+
+    .file-box input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .file-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .file-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #d8f8ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    :fullscreen .editor-col,
+    :fullscreen .transport {
+      display: none;
+    }
+
+    :fullscreen .stage-wrap {
+      width: min(98vmin, 1080px);
+      height: min(98vmin, 1080px);
+      margin: auto;
+      border: none;
+      border-radius: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio">
+    <!-- LEFT: 1:1 LIVE PREVIEW & TRANSPORT -->
+    <div class="preview-col">
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="stage" width="1080" height="1080"></canvas>
+      </div>
+
+      <div class="transport">
+        <div class="transport-row">
+          <button class="btn primary" id="playBtn">Pause</button>
+          <button class="btn" id="restartBtn">Restart</button>
+          <button class="btn" id="soundBtn">Synth: Off</button>
+          <button class="btn" id="exportBtn" title="Render & Download 1:1 Video (.webm)">Export Video</button>
+          <button class="btn" id="fsBtn" title="Fullscreen (F)">Full</button>
+
+          <div class="scene-pills" id="scenePills">
+            <button class="scene-pill" data-scene="0">01</button>
+            <button class="scene-pill" data-scene="1">02</button>
+            <button class="scene-pill" data-scene="2">03</button>
+            <button class="scene-pill" data-scene="3">04</button>
+            <button class="scene-pill" data-scene="4">05</button>
+            <button class="scene-pill" data-scene="5">06</button>
+          </div>
+        </div>
+
+        <div class="scrubber-row">
+          <span class="timecode" id="timecode">00.00 / 18.75s</span>
+          <div class="scrubber" id="scrubber">
+            <div class="scrubber-track">
+              <div class="scrubber-fill" id="scrubberFill"></div>
+            </div>
+            <div class="scrubber-ticks" id="scrubberTicks"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: CUSTOMIZABLE INPUT BOXES & FILE CHOOSERS -->
+    <div class="editor-col">
+      <!-- PRESETS & FILE CHOOSERS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Media Files & Presets</span>
+          <span class="badge">LIVE SYNC</span>
+        </div>
+
+        <!-- Audio File Choice -->
+        <div class="field">
+          <label>Audio / Music File (MP3, WAV, M4A, OGG — Reacts Live to Beats!)</label>
+          <div class="file-box" id="audioDrop">
+            <input type="file" id="audioFileInput" accept="audio/*" />
+            <div class="file-info">
+              <span class="file-title" id="audioFileName">Choose audio file or drop MP3/WAV here...</span>
+              <span class="file-sub" id="audioFileMeta">No file selected · Built-in synth available</span>
+            </div>
+            <button type="button" class="btn" id="clearAudioBtn" style="position:relative;z-index:2;display:none;">Clear</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label>Audio Offset (sec)</label>
+            <input type="number" id="audioOffset" value="0" min="0" step="0.1" />
+          </div>
+          <div class="field">
+            <label>Tempo (BPM)</label>
+            <input type="number" id="bpmInput" value="128" min="60" max="200" step="1" />
+          </div>
+          <div class="field">
+            <label>Audio Volume</label>
+            <input type="range" id="volumeInput" min="0" max="1" step="0.05" value="0.85" />
+          </div>
+        </div>
+
+        <!-- Optional Custom Font Choice -->
+        <div class="field">
+          <label>Custom Font File (Optional .TTF / .OTF / .WOFF2)</label>
+          <div class="file-box">
+            <input type="file" id="fontFileInput" accept=".ttf,.otf,.woff,.woff2" />
+            <div class="file-info">
+              <span class="file-title" id="fontFileName">Choose custom font file...</span>
+              <span class="file-sub">Leave empty to use clean bold geometric sans-serif</span>
+            </div>
+            <button type="button" class="btn" id="clearFontBtn" style="position:relative;z-index:2;display:none;">Reset</button>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button type="button" class="btn" data-preset="bummer">Default Edit</button>
+          <button type="button" class="btn" data-preset="cyber">Cyberpunk Glitch</button>
+          <button type="button" class="btn" data-preset="mono">Ice Minimal</button>
+        </div>
+      </div>
+
+      <!-- GLOBAL STYLE & HUD -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Style, Colors & FX</span>
+          <span class="badge">HUD + FX</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Top-Left HUD Label</label>
+            <input type="text" data-cfg="hudLeft" value="01 / 08" />
+          </div>
+          <div class="field">
+            <label>Top-Right HUD Label</label>
+            <input type="text" data-cfg="hudRight" value="( )" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label>Cyan / Accent Glow</label>
+            <input type="color" data-cfg="accentColor" value="#47e7ff" />
+          </div>
+          <div class="field">
+            <label>Red / Cube Neon</label>
+            <input type="color" data-cfg="redColor" value="#ff1b3d" />
+          </div>
+          <div class="field">
+            <label>Main Text Color</label>
+            <input type="color" data-cfg="textColor" value="#ffffff" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label>Glow Strength</label>
+            <input type="range" data-cfg="glowAmt" min="0.2" max="1.8" step="0.05" value="1.0" />
+          </div>
+          <div class="field">
+            <label>Motion Blur</label>
+            <input type="range" data-cfg="blurAmt" min="0" max="1.6" step="0.05" value="1.0" />
+          </div>
+          <div class="field">
+            <label>RGB Glitch</label>
+            <input type="range" data-cfg="glitchAmt" min="0" max="1.6" step="0.05" value="1.0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 01 INPUTS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">01 · Intro & Flash Cut</span>
+          <button type="button" class="jump-mini" data-jump="0">Preview 01</button>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Line 1</label>
+            <input type="text" data-cfg="s1Line1" value="And you want me" />
+          </div>
+          <div class="field">
+            <label>Line 2 Prefix</label>
+            <input type="text" data-cfg="s1Prefix" value="to" />
+          </div>
+          <div class="field">
+            <label>Glowing Accent Word</label>
+            <input type="text" data-cfg="s1Highlight" value="change?" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Subtle Echo Below</label>
+            <input type="text" data-cfg="s1Sub" value="and you want me to change?" />
+          </div>
+          <div class="field">
+            <label>Red Flash Cut Word</label>
+            <input type="text" data-cfg="s1Drop" value="FU*K" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 02 INPUTS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">02 · 3x3 Neon Cube Face</span>
+          <button type="button" class="jump-mini" data-jump="1">Preview 02</button>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>First Word</label>
+            <input type="text" data-cfg="s2WordA" value="FU*K" />
+          </div>
+          <div class="field">
+            <label>Snap Word</label>
+            <input type="text" data-cfg="s2WordB" value="YOU!" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 03 INPUTS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">03 · 3D Wireframe Grid + RGB Glitch</span>
+          <button type="button" class="jump-mini" data-jump="2">Preview 03</button>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Hollow Echo Word</label>
+            <input type="text" data-cfg="s3Echo" value="AND" />
+          </div>
+          <div class="field">
+            <label>Main Zoom Word</label>
+            <input type="text" data-cfg="s3Main" value="YOU" />
+          </div>
+          <div class="field">
+            <label>Glitch Flash Word</label>
+            <input type="text" data-cfg="s3GlitchWord" value="to" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 04 INPUTS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">04 · HUD Rings & Horizontal Pan</span>
+          <button type="button" class="jump-mini" data-jump="3">Preview 04</button>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Snap Phrase 1</label>
+            <input type="text" data-cfg="s4Word1" value="I hate" />
+          </div>
+          <div class="field">
+            <label>Snap Phrase 2</label>
+            <input type="text" data-cfg="s4Word2" value="your friends" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Panning Phrase (last word glows)</label>
+            <input type="text" data-cfg="s4Pan" value="and they hate me too" />
+          </div>
+          <div class="field">
+            <label>Scrolling Background Text</label>
+            <input type="text" data-cfg="s4BgText" value="and they hate me too" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 05 INPUTS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">05 · 3D Inverted Echo & Slide Exit</span>
+          <button type="button" class="jump-mini" data-jump="4">Preview 05</button>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Small Prefix Above</label>
+            <input type="text" data-cfg="s5Top" value="i'm" />
+          </div>
+          <div class="field">
+            <label>Main + Upside-Down Word</label>
+            <input type="text" data-cfg="s5Word" value="through" />
+          </div>
+          <div class="field">
+            <label>Sideways Blur Exit Word</label>
+            <input type="text" data-cfg="s5Exit" value="throughhh" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 06 INPUTS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">06 · Rapid Radial Cuts & Outro</span>
+          <button type="button" class="jump-mini" data-jump="5">Preview 06</button>
+        </div>
+        <div class="field">
+          <label>Beat-Synced Flash Cuts (One phrase per line — Line 1 uses Red 3D Grid)</label>
+          <textarea data-cfg="s6Cuts">THIS THAT
+HOT GIRL
+BUMMER
+anthem
+turn it up
+throw a tantrum</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. CANVAS & OFF-SCREEN BUFFERS (1080x1080 1:1 SQUARE)
+      // ============================================================
+      const W = 1080;
+      const H = 1080;
+      const CX = W * 0.5;
+      const CY = H * 0.5;
+
+      const stageCanvas = document.getElementById('stage');
+      const stageCtx = stageCanvas.getContext('2d', { alpha: false });
+
+      const sceneCanvas = document.createElement('canvas');
+      sceneCanvas.width = W;
+      sceneCanvas.height = H;
+      const sCtx = sceneCanvas.getContext('2d', { alpha: false });
+
+      const fxCanvas = document.createElement('canvas');
+      fxCanvas.width = W;
+      fxCanvas.height = H;
+      const fxCtx = fxCanvas.getContext('2d');
+
+      const chanCanvas = document.createElement('canvas');
+      chanCanvas.width = W;
+      chanCanvas.height = H;
+      const chanCtx = chanCanvas.getContext('2d');
+
+      const DEFAULT_SANS = '"Inter", "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+      const FONT_MONO = '"JetBrains Mono", "SF Mono", "Consolas", monospace';
+      let activeFontFamily = DEFAULT_SANS;
+
+      // ============================================================
+      // 2. LIVE CUSTOMIZABLE CONFIGURATION
+      // ============================================================
+      const config = {
+        bpm: 128,
+        hudLeft: '01 / 08',
+        hudRight: '( )',
+        accentColor: '#47e7ff',
+        redColor: '#ff1b3d',
+        textColor: '#ffffff',
+        glowAmt: 1.0,
+        blurAmt: 1.0,
+        glitchAmt: 1.0,
+
+        s1Line1: 'And you want me',
+        s1Prefix: 'to',
+        s1Highlight: 'change?',
+        s1Sub: 'and you want me to change?',
+        s1Drop: 'FU*K',
+
+        s2WordA: 'FU*K',
+        s2WordB: 'YOU!',
+
+        s3Echo: 'AND',
+        s3Main: 'YOU',
+        s3GlitchWord: 'to',
+
+        s4Word1: 'I hate',
+        s4Word2: 'your friends',
+        s4Pan: 'and they hate me too',
+        s4BgText: 'and they hate me too',
+
+        s5Top: "i'm",
+        s5Word: 'through',
+        s5Exit: 'throughhh',
+
+        s6Cuts: 'THIS THAT\nHOT GIRL\nBUMMER\nanthem\nturn it up\nthrow a tantrum'
+      };
+
+      const PRESETS = {
+        bummer: {
+          accentColor: '#47e7ff',
+          redColor: '#ff1b3d',
+          textColor: '#ffffff',
+          hudLeft: '01 / 08',
+          hudRight: '( )',
+          s1Line1: 'And you want me',
+          s1Prefix: 'to',
+          s1Highlight: 'change?',
+          s1Sub: 'and you want me to change?',
+          s1Drop: 'FU*K',
+          s2WordA: 'FU*K',
+          s2WordB: 'YOU!',
+          s3Echo: 'AND',
+          s3Main: 'YOU',
+          s3GlitchWord: 'to',
+          s4Word1: 'I hate',
+          s4Word2: 'your friends',
+          s4Pan: 'and they hate me too',
+          s4BgText: 'and they hate me too',
+          s5Top: "i'm",
+          s5Word: 'through',
+          s5Exit: 'throughhh',
+          s6Cuts: 'THIS THAT\nHOT GIRL\nBUMMER\nanthem\nturn it up\nthrow a tantrum'
+        },
+        cyber: {
+          accentColor: '#00ffd5',
+          redColor: '#ff006a',
+          textColor: '#f5fbff',
+          hudLeft: 'SYS // 09',
+          hudRight: '[REC]',
+          s1Line1: 'Welcome to the',
+          s1Prefix: 'new',
+          s1Highlight: 'system.',
+          s1Sub: 'override sequence initialized',
+          s1Drop: 'WAKE UP',
+          s2WordA: 'BREAK',
+          s2WordB: 'FREE!',
+          s3Echo: 'NO',
+          s3Main: 'LIMITS',
+          s3GlitchWord: 'ERR',
+          s4Word1: 'Zero fear',
+          s4Word2: 'full speed',
+          s4Pan: 'running past the neon light',
+          s4BgText: 'system override active',
+          s5Top: 'now',
+          s5Word: 'ascend',
+          s5Exit: 'ascenddd',
+          s6Cuts: 'NEON\nPULSE\nOVERDRIVE\n2099\nfull throttle\nnever stop'
+        },
+        mono: {
+          accentColor: '#98c8ff',
+          redColor: '#ff3b52',
+          textColor: '#ffffff',
+          hudLeft: 'CH / 01',
+          hudRight: '•',
+          s1Line1: 'Every single',
+          s1Prefix: 'word',
+          s1Highlight: 'counts.',
+          s1Sub: 'kinetic studio edit',
+          s1Drop: 'DROP',
+          s2WordA: 'PURE',
+          s2WordB: 'MOTION',
+          s3Echo: 'FEEL',
+          s3Main: 'THE BASS',
+          s3GlitchWord: 'NOW',
+          s4Word1: 'Clean cut',
+          s4Word2: 'sharp light',
+          s4Pan: 'moving through the dark tonight',
+          s4BgText: 'moving through the dark',
+          s5Top: "it's",
+          s5Word: 'over',
+          s5Exit: 'overrr',
+          s6Cuts: 'LIGHTS\nOUT\nFOCUS\nvision\nturn it up\nfade away'
+        }
+      };
+
+      function getBeatSec() {
+        return 60 / clamp(Number(config.bpm) || 128, 60, 200);
+      }
+
+      function getTimeline() {
+        const B = getBeatSec();
+        const scenes = [
+          { id: 0, start: 0 * B,  end: 8 * B },
+          { id: 1, start: 8 * B,  end: 12 * B },
+          { id: 2, start: 12 * B, end: 16 * B },
+          { id: 3, start: 16 * B, end: 22 * B },
+          { id: 4, start: 22 * B, end: 26 * B },
+          { id: 5, start: 26 * B, end: 40 * B }
+        ];
+        return { B, scenes, total: 40 * B };
+      }
+
+      // ============================================================
+      // 3. MATH, COLOR & DETERMINISTIC NOISE
+      // ============================================================
+      const clamp = (v, lo = 0, hi = 1) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+
+      const easeOutExpo = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+      const easeInExpo = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : Math.pow(2, 10 * t - 10));
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+      const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const easeOutBack = (t) => {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+        if (Number.isNaN(n)) return [255, 255, 255];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function rgbaStr(hex, a) {
+        const [r, g, b] = hexToRgb(hex);
+        return `rgba(${r}, ${g}, ${b}, ${clamp(a)})`;
+      }
+
+      function hash(n) {
+        const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return x - Math.floor(x);
+      }
+
+      function signedNoise(n) {
+        return hash(n) * 2 - 1;
+      }
+
+      const motes = Array.from({ length: 44 }, (_, i) => ({
+        x: hash(i * 3.1) * W,
+        y: hash(i * 7.3) * H,
+        r: 1.0 + hash(i * 5.9) * 2.4,
+        vx: signedNoise(i * 2.3) * 18,
+        vy: -10 - hash(i * 4.7) * 20,
+        phase: hash(i * 13.1) * Math.PI * 2
+      }));
+
+      const scene5Particles = Array.from({ length: 58 }, (_, i) => ({
+        x: signedNoise(i * 17.3) * 620,
+        y: signedNoise(i * 29.1) * 620,
+        z: 100 + hash(i * 41.9) * 700,
+        r: 1.4 + hash(i * 9.7) * 3.4,
+        driftX: signedNoise(i * 5.3) * 36,
+        driftY: signedNoise(i * 8.1) * 28,
+        phase: hash(i * 19.4) * Math.PI * 2,
+        warm: hash(i * 31.7) > 0.65
+      }));
+
+      // ============================================================
+      // 4. AUDIO ENGINE: UPLOADED FILE + ANALYSER OR PROCEDURAL SYNTH
+      // ============================================================
+      class AudioController {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.analyser = null;
+          this.mediaDest = null;
+          this.freqData = null;
+
+          // Uploaded file playback
+          this.audioEl = new Audio();
+          this.audioEl.crossOrigin = 'anonymous';
+          this.mediaSource = null;
+          this.hasFile = false;
+          this.fileUrl = null;
+          this.audioOffset = 0;
+          this.volume = 0.85;
+
+          // Procedural synth fallback
+          this.synthEnabled = false;
+          this.noiseBuf = null;
+          this.lastStep = -1;
+
+          // Live energy cache
+          this.bass = 0;
+          this.mid = 0;
+          this.high = 0;
+          this.spectrum = new Float32Array(19);
+        }
+
+        ensureContext() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            return;
+          }
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.volume;
+
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 256;
+          this.analyser.smoothingTimeConstant = 0.72;
+          this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+          this.mediaDest = this.ctx.createMediaStreamDestination();
+
+          this.master.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+          this.analyser.connect(this.mediaDest);
+
+          // Noise buffer for synth
+          const len = this.ctx.sampleRate * 0.5;
+          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+
+        loadFile(file) {
+          this.ensureContext();
+          if (this.fileUrl) URL.revokeObjectURL(this.fileUrl);
+          this.fileUrl = URL.createObjectURL(file);
+          this.audioEl.src = this.fileUrl;
+          this.audioEl.preload = 'auto';
+
+          if (!this.mediaSource && this.ctx) {
+            this.mediaSource = this.ctx.createMediaElementSource(this.audioEl);
+            this.mediaSource.connect(this.master);
+          }
+
+          this.hasFile = true;
+          this.synthEnabled = false;
+          return this.audioEl;
+        }
+
+        clearFile() {
+          this.audioEl.pause();
+          this.audioEl.removeAttribute('src');
+          this.audioEl.load();
+          if (this.fileUrl) {
+            URL.revokeObjectURL(this.fileUrl);
+            this.fileUrl = null;
+          }
+          this.hasFile = false;
+        }
+
+        setVolume(v) {
+          this.volume = clamp(v, 0, 1);
+          if (this.master) this.master.gain.value = this.volume;
+        }
+
+        toggleSynth() {
+          this.ensureContext();
+          this.synthEnabled = !this.synthEnabled;
+          this.lastStep = -1;
+          return this.synthEnabled;
+        }
+
+        syncFilePlayback(elapsed, isPlaying, forceSeek = false) {
+          if (!this.hasFile) return;
+          const target = Math.max(0, this.audioOffset + elapsed);
+          if (isPlaying) {
+            this.ensureContext();
+            if (forceSeek || Math.abs(this.audioEl.currentTime - target) > 0.18) {
+              if (!Number.isNaN(this.audioEl.duration) && this.audioEl.duration > 0) {
+                this.audioEl.currentTime = target % this.audioEl.duration;
+              } else {
+                this.audioEl.currentTime = target;
+              }
+            }
+            if (this.audioEl.paused) {
+              this.audioEl.play().catch(() => {});
+            }
+          } else {
+            if (!this.audioEl.paused) this.audioEl.pause();
+            if (forceSeek && !Number.isNaN(this.audioEl.duration) && this.audioEl.duration > 0) {
+              this.audioEl.currentTime = target % this.audioEl.duration;
+            }
+          }
+        }
+
+        // Synth helpers
+        kick(when, gainAmt = 0.82) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(145, when);
+          osc.frequency.exponentialRampToValueAtTime(42, when + 0.14);
+          g.gain.setValueAtTime(gainAmt, when);
+          g.gain.exponentialRampToValueAtTime(0.001, when + 0.24);
+          osc.connect(g).connect(this.master);
+          osc.start(when);
+          osc.stop(when + 0.25);
+        }
+
+        snare(when, gainAmt = 0.42) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 2100;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(gainAmt, when);
+          g.gain.exponentialRampToValueAtTime(0.001, when + 0.16);
+          src.connect(bp).connect(g).connect(this.master);
+          src.start(when);
+          src.stop(when + 0.17);
+        }
+
+        hat(when, gainAmt = 0.11) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 7600;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(gainAmt, when);
+          g.gain.exponentialRampToValueAtTime(0.001, when + 0.045);
+          src.connect(hp).connect(g).connect(this.master);
+          src.start(when);
+          src.stop(when + 0.05);
+        }
+
+        bassNote(when, freq, dur = 0.22, gainAmt = 0.28) {
+          const osc = this.ctx.createOscillator();
+          const lp = this.ctx.createBiquadFilter();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, when);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(460, when);
+          lp.frequency.exponentialRampToValueAtTime(140, when + dur);
+          g.gain.setValueAtTime(gainAmt, when);
+          g.gain.exponentialRampToValueAtTime(0.001, when + dur);
+          osc.connect(lp).connect(g).connect(this.master);
+          osc.start(when);
+          osc.stop(when + dur + 0.02);
+        }
+
+        update(globalT, B, isPlaying) {
+          // 1. Trigger synth steps if enabled & no custom audio file
+          if (!this.hasFile && this.synthEnabled && isPlaying && this.ctx) {
+            const stepLen = B * 0.5;
+            const step = Math.floor(globalT / stepLen);
+            if (step !== this.lastStep) {
+              this.lastStep = step;
+              const now = this.ctx.currentTime + 0.01;
+              const beatIdx = step / 2;
+              if (beatIdx >= 33.5) {
+                if (step === 68) this.bassNote(now, 82.41, 1.4, 0.2);
+              } else if (beatIdx < 6) {
+                if (step % 4 === 0) this.kick(now, 0.45);
+                if (step === 0 || step === 8) this.bassNote(now, 82.41, 0.6, 0.16);
+              } else {
+                const notes = [82.41, 82.41, 98.0, 73.42, 65.41];
+                if (step % 2 === 0) {
+                  const b = Math.floor(beatIdx);
+                  if (b % 2 === 0 || b >= 26) this.kick(now, b >= 26 ? 0.92 : 0.78);
+                  if (b % 2 === 1) this.snare(now, b >= 26 ? 0.48 : 0.36);
+                  this.bassNote(now, notes[b % notes.length], 0.22, 0.26);
+                } else {
+                  this.hat(now, beatIdx >= 16 ? 0.12 : 0.08);
+                }
+              }
+            }
+          }
+
+          // 2. Sample real analyser if active (file or synth), else deterministic beat envelope
+          const useLive = (this.hasFile || this.synthEnabled) && this.analyser && isPlaying;
+          if (useLive) {
+            this.analyser.getByteFrequencyData(this.freqData);
+            let bSum = 0, mSum = 0, hSum = 0;
+            for (let i = 0; i < 5; i++) bSum += this.freqData[i];
+            for (let i = 5; i < 24; i++) mSum += this.freqData[i];
+            for (let i = 24; i < 64; i++) hSum += this.freqData[i];
+            this.bass = bSum / (5 * 255);
+            this.mid = mSum / (19 * 255);
+            this.high = hSum / (40 * 255);
+
+            // Symmetrical 19-band live spectrum
+            for (let i = 0; i < 19; i++) {
+              const distFromCenter = Math.abs(i - 9);
+              const bin = Math.min(48, Math.floor(distFromCenter * 3.2) + 1);
+              this.spectrum[i] = this.freqData[bin] / 255;
+            }
+          } else {
+            const beatPhase = (globalT % B) / B;
+            const kick = Math.pow(1 - beatPhase, 3.3);
+            const snarePhase = ((globalT + B) % (B * 2)) / (B * 2);
+            const snare = Math.pow(1 - snarePhase, 4.0);
+            this.bass = kick * 0.85;
+            this.mid = snare * 0.65;
+            this.high = 0.25 + 0.25 * Math.sin(globalT * 10);
+            for (let i = 0; i < 19; i++) {
+              const norm = Math.abs(i - 9) / 9;
+              const bell = 1 - Math.pow(norm, 1.5) * 0.72;
+              const mod = 0.5 + 0.5 * Math.sin(globalT * 14 + i * 0.85) * Math.cos(globalT * 6 - i * 0.4);
+              this.spectrum[i] = clamp((0.2 + kick * 0.58 + snare * 0.26 + mod * 0.28) * bell);
+            }
+          }
+        }
+      }
+
+      const audioCtrl = new AudioController();
+
+      // ============================================================
+      // 5. 3D PROJECTION & SCENE GRAPHICS HELPERS
+      // ============================================================
+      function rot3D(x, y, z, rx, ry, rz) {
+        let cy = Math.cos(rx), sy = Math.sin(rx);
+        let y1 = y * cy - z * sy;
+        let z1 = y * sy + z * cy;
+        let cx = Math.cos(ry), sx = Math.sin(ry);
+        let x2 = x * cx + z1 * sx;
+        let z2 = -x * sx + z1 * cx;
+        let cz = Math.cos(rz), sz = Math.sin(rz);
+        let x3 = x2 * cz - y1 * sz;
+        let y3 = x2 * sz + y1 * cz;
+        return [x3, y3, z2];
+      }
+
+      function project3D(x, y, z, camZ = 950, fov = 900) {
+        const dz = camZ - z;
+        if (dz <= 40) return null;
+        const s = fov / dz;
+        return [CX + x * s, CY + y * s, s];
+      }
+
+      function drawPoly(ctx, pts) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+      }
+
+      function drawPerspectiveGridFloor(ctx, time, options) {
+        const {
+          rgb = [48, 155, 255],
+          horizonY = CY - 18,
+          floorY = 220,
+          speed = 920,
+          pitch = 0.036,
+          roll = 0,
+          intensity = 1.0
+        } = options;
+
+        const rgbStr = `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`;
+        ctx.save();
+        ctx.translate(CX, horizonY);
+        ctx.rotate(roll);
+        ctx.translate(-CX, -horizonY);
+
+        const hGrad = ctx.createRadialGradient(CX, horizonY, 10, CX, horizonY, 640);
+        hGrad.addColorStop(0, `rgba(${rgbStr}, ${0.38 * intensity})`);
+        hGrad.addColorStop(0.55, `rgba(${rgbStr}, ${0.12 * intensity})`);
+        hGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = hGrad;
+        ctx.fillRect(-100, horizonY - 260, W + 200, 620);
+
+        const fov = 740;
+        const zNear = 90;
+        const zFar = 3400;
+        const worldHalfW = 2800;
+        const stepX = 185;
+        const stepZ = 185;
+
+        const projFloor = (wx, wz) => {
+          const yAdj = floorY + wz * pitch;
+          const s = fov / wz;
+          return [CX + wx * s, horizonY + yAdj * s];
+        };
+
+        for (let wx = -worldHalfW; wx <= worldHalfW; wx += stepX) {
+          const p0 = projFloor(wx, zNear);
+          const p1 = projFloor(wx, zFar);
+          const distFade = clamp(1 - Math.abs(wx) / (worldHalfW * 1.08), 0, 1);
+
+          const grad = ctx.createLinearGradient(p0[0], p0[1], p1[0], p1[1]);
+          grad.addColorStop(0, `rgba(${rgbStr}, ${0.72 * distFade * intensity})`);
+          grad.addColorStop(0.55, `rgba(${rgbStr}, ${0.36 * distFade * intensity})`);
+          grad.addColorStop(1, `rgba(${rgbStr}, 0)`);
+
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = Math.abs(wx) < 10 ? 2.4 : 1.7;
+          ctx.beginPath();
+          ctx.moveTo(p0[0], p0[1]);
+          ctx.lineTo(p1[0], p1[1]);
+          ctx.stroke();
+        }
+
+        const scrollZ = (time * speed) % stepZ;
+        for (let wz = zNear + (stepZ - scrollZ); wz < zFar; wz += stepZ) {
+          const zNorm = (wz - zNear) / (zFar - zNear);
+          const alpha = Math.pow(1 - zNorm, 1.45) * 0.72 * intensity;
+          if (alpha <= 0.01) continue;
+          const left = projFloor(-worldHalfW, wz);
+          const right = projFloor(worldHalfW, wz);
+          ctx.strokeStyle = `rgba(${rgbStr}, ${alpha})`;
+          ctx.lineWidth = lerp(2.4, 0.8, zNorm);
+          ctx.beginPath();
+          ctx.moveTo(left[0], left[1]);
+          ctx.lineTo(right[0], right[1]);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // 3x3 Neon Rubik's Cube Face (bright glowing solid red beveled tiles matching storyboard)
+      function drawNeonRubiksGrid(ctx, localT, totalDur, beatPulse) {
+        const [rr, rg, rb] = hexToRgb(config.redColor);
+        const rx = lerp(0.28, -0.22, easeInOutCubic(localT / totalDur));
+        const ry = lerp(-0.46, 0.42, easeInOutCubic(localT / totalDur));
+        const rz = lerp(-0.12, 0.11, localT / totalDur);
+
+        const step = 166;
+        const hw = 73;
+        const ihw = 59;
+        const backZ = -34;
+        const baseZ = 0;
+        const topZ = 18;
+
+        const tiles = [];
+        for (let r = -1; r <= 1; r++) {
+          for (let c = -1; c <= 1; c++) {
+            const wave = Math.sin(localT * 7.2 - (r + c) * 0.65) * 4;
+            const zPush = wave + beatPulse * 14 * (1 - (Math.abs(r) + Math.abs(c)) * 0.14);
+            const cx = c * step;
+            const cy = r * step;
+            const centerRot = rot3D(cx, cy, zPush, rx, ry, rz);
+            tiles.push({ cx, cy, zPush, sortZ: centerRot[2] });
+          }
+        }
+
+        tiles.sort((a, b) => a.sortZ - b.sortZ);
+
+        const to2D = (lx, ly, lz) => {
+          const p = rot3D(lx, ly, lz, rx, ry, rz);
+          return project3D(p[0], p[1], p[2], 960, 920);
+        };
+
+        for (const tile of tiles) {
+          const { cx, cy, zPush } = tile;
+          const bPts = [
+            to2D(cx - hw, cy - hw, backZ + zPush),
+            to2D(cx + hw, cy - hw, backZ + zPush),
+            to2D(cx + hw, cy + hw, backZ + zPush),
+            to2D(cx - hw, cy + hw, backZ + zPush)
+          ];
+          const oPts = [
+            to2D(cx - hw, cy - hw, baseZ + zPush),
+            to2D(cx + hw, cy - hw, baseZ + zPush),
+            to2D(cx + hw, cy + hw, baseZ + zPush),
+            to2D(cx - hw, cy + hw, baseZ + zPush)
+          ];
+          const iPts = [
+            to2D(cx - ihw, cy - ihw, topZ + zPush),
+            to2D(cx + ihw, cy - ihw, topZ + zPush),
+            to2D(cx + ihw, cy + ihw, topZ + zPush),
+            to2D(cx - ihw, cy + ihw, topZ + zPush)
+          ];
+          if (bPts.some(p => !p) || oPts.some(p => !p) || iPts.some(p => !p)) continue;
+
+          ctx.save();
+
+          // Dark crimson side depth
+          for (let e = 0; e < 4; e++) {
+            const n = (e + 1) % 4;
+            drawPoly(ctx, [bPts[e], bPts[n], oPts[n], oPts[e]]);
+            ctx.fillStyle = `rgb(${Math.round(rr * 0.25)}, ${Math.round(rg * 0.15)}, ${Math.round(rb * 0.18)})`;
+            ctx.fill();
+          }
+
+          // Bright glowing bevel walls
+          ctx.shadowColor = rgbaStr(config.redColor, 0.9);
+          ctx.shadowBlur = 24 * config.glowAmt + beatPulse * 14;
+          for (let e = 0; e < 4; e++) {
+            const n = (e + 1) % 4;
+            drawPoly(ctx, [oPts[e], oPts[n], iPts[n], iPts[e]]);
+            const shade = e === 0 || e === 3 ? 0.96 : 0.72;
+            ctx.fillStyle = `rgb(${Math.round(rr * shade)}, ${Math.round(rg * shade)}, ${Math.round(rb * shade)})`;
+            ctx.fill();
+          }
+
+          // Solid bright neon red cube face (matching reference frame 4-5!)
+          drawPoly(ctx, iPts);
+          const fGrad = ctx.createLinearGradient(iPts[0][0], iPts[0][1], iPts[2][0], iPts[2][1]);
+          fGrad.addColorStop(0, `rgb(${Math.min(255, rr + 38)}, ${Math.min(255, rg + 34)}, ${Math.min(255, rb + 42)})`);
+          fGrad.addColorStop(0.55, `rgb(${rr}, ${rg}, ${rb})`);
+          fGrad.addColorStop(1, `rgb(${Math.round(rr * 0.72)}, ${Math.round(rg * 0.65)}, ${Math.round(rb * 0.72)})`);
+          ctx.fillStyle = fGrad;
+          ctx.fill();
+
+          ctx.strokeStyle = `rgba(255, 165, 180, ${0.42 + beatPulse * 0.25})`;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // ============================================================
+      // 6. TYPOGRAPHY & POST-PROCESSING
+      // ============================================================
+      function fitFontSize(ctx, text, weight, baseSize, maxWidth) {
+        if (!text) return baseSize;
+        ctx.font = `${weight} ${baseSize}px ${activeFontFamily}`;
+        const w = ctx.measureText(text).width;
+        if (w <= maxWidth || w === 0) return baseSize;
+        return Math.floor(baseSize * (maxWidth / w));
+      }
+
+      function drawGlowText(ctx, text, x, y, opts = {}) {
+        if (!text) return;
+        const {
+          weight = 900,
+          size = 120,
+          maxWidth = 940,
+          fill = config.textColor,
+          glowColor = 'rgba(255, 255, 255, 0.75)',
+          glowBlur = 32,
+          outerGlowColor = null,
+          outerGlowBlur = 78,
+          alpha = 1,
+          strokeOnly = false,
+          strokeColor = 'rgba(255,255,255,0.4)',
+          strokeWidth = 2.5,
+          align = 'center',
+          baseline = 'middle',
+          darkBackdrop = false
+        } = opts;
+
+        if (alpha <= 0.005) return;
+        const gScale = config.glowAmt;
+
+        ctx.save();
+        const fitted = fitFontSize(ctx, text, weight, size, maxWidth);
+        ctx.font = `${weight} ${fitted}px ${activeFontFamily}`;
+        ctx.textAlign = align;
+        ctx.textBaseline = baseline;
+        ctx.globalAlpha = alpha;
+
+        if (darkBackdrop) {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+          ctx.shadowBlur = 28;
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.fillText(text, x, y);
+        }
+
+        if (strokeOnly) {
+          ctx.shadowColor = glowColor;
+          ctx.shadowBlur = glowBlur * gScale;
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = strokeWidth;
+          ctx.strokeText(text, x, y);
+          ctx.restore();
+          return;
+        }
+
+        if (outerGlowColor) {
+          ctx.shadowColor = outerGlowColor;
+          ctx.shadowBlur = outerGlowBlur * gScale;
+          ctx.fillStyle = outerGlowColor;
+          ctx.fillText(text, x, y);
+        }
+
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = glowBlur * gScale;
+        ctx.fillStyle = fill;
+        ctx.fillText(text, x, y);
+
+        ctx.shadowBlur = Math.min(8, glowBlur * 0.25 * gScale);
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      function drawDirectionalBlur(targetCtx, srcCanvas, dx, dy, samples = 12, trailAlpha = 0.88, coreAlpha = 1.0) {
+        const sdx = dx * config.blurAmt;
+        const sdy = dy * config.blurAmt;
+        if (Math.hypot(sdx, sdy) < 1.5) {
+          targetCtx.save();
+          targetCtx.globalAlpha = coreAlpha;
+          targetCtx.drawImage(srcCanvas, 0, 0);
+          targetCtx.restore();
+          return;
+        }
+        targetCtx.save();
+        const totalWeight = samples * 0.55;
+        for (let i = 0; i < samples; i++) {
+          const u = i / (samples - 1);
+          const ox = sdx * (1 - u);
+          const oy = sdy * (1 - u);
+          const w = (0.25 + 0.75 * u) / totalWeight;
+          targetCtx.globalAlpha = clamp(w * trailAlpha * 1.4, 0.02, 0.42);
+          targetCtx.drawImage(srcCanvas, ox, oy);
+        }
+        if (coreAlpha > 0.01) {
+          targetCtx.globalAlpha = coreAlpha;
+          targetCtx.drawImage(srcCanvas, 0, 0);
+        }
+        targetCtx.restore();
+      }
+
+      function drawRadialBlur(targetCtx, srcCanvas, strength, samples = 14) {
+        const s = strength * config.blurAmt;
+        if (s <= 0.015) {
+          targetCtx.drawImage(srcCanvas, 0, 0);
+          return;
+        }
+        targetCtx.save();
+        for (let i = 0; i < samples; i++) {
+          const u = i / (samples - 1);
+          const sc = lerp(1 - s * 0.34, 1 + s * 0.56, u);
+          const bell = Math.sin(u * Math.PI);
+          const alpha = (0.04 + 0.13 * bell) * clamp(s * 1.1, 0.2, 1.0);
+
+          targetCtx.save();
+          targetCtx.globalAlpha = alpha;
+          targetCtx.translate(CX, CY);
+          targetCtx.scale(sc, sc);
+          targetCtx.translate(-CX, -CY);
+          targetCtx.drawImage(srcCanvas, 0, 0);
+          targetCtx.restore();
+        }
+        targetCtx.globalAlpha = clamp(1.05 - s * 0.52, 0.38, 1.0);
+        targetCtx.drawImage(srcCanvas, 0, 0);
+        targetCtx.restore();
+      }
+
+      function compositeWithRGBGlitch(targetCtx, srcCanvas, amount, seed) {
+        const amt = amount * config.glitchAmt;
+        if (amt <= 0.015) {
+          targetCtx.drawImage(srcCanvas, 0, 0);
+          return;
+        }
+        const shift = amt * 32;
+        const bands = 16;
+
+        const drawSlicedChannel = (color, baseShift, chanSeed) => {
+          chanCtx.globalCompositeOperation = 'source-over';
+          chanCtx.fillStyle = '#000000';
+          chanCtx.fillRect(0, 0, W, H);
+          let y = 0;
+          for (let i = 0; i < bands; i++) {
+            const h = i === bands - 1 ? H - y : Math.round((H / bands) * (0.5 + hash(seed * 13 + i * 7)));
+            const glitchSlice = hash(seed * 31 + i * 19 + chanSeed) > 0.6 ? signedNoise(seed * 47 + i * 23 + chanSeed) * amt * 62 : 0;
+            chanCtx.drawImage(srcCanvas, 0, y, W, h, baseShift + glitchSlice, y, W, h);
+            y += h;
+          }
+          chanCtx.globalCompositeOperation = 'multiply';
+          chanCtx.fillStyle = color;
+          chanCtx.fillRect(0, 0, W, H);
+        };
+
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.fillStyle = '#000000';
+        targetCtx.fillRect(0, 0, W, H);
+
+        drawSlicedChannel('#ff0000', shift, 1.1);
+        targetCtx.globalCompositeOperation = 'lighter';
+        targetCtx.drawImage(chanCanvas, 0, 0);
+
+        drawSlicedChannel('#00ff00', 0, 2.3);
+        targetCtx.drawImage(chanCanvas, 0, 0);
+
+        drawSlicedChannel('#0000ff', -shift, 3.7);
+        targetCtx.drawImage(chanCanvas, 0, 0);
+
+        targetCtx.globalCompositeOperation = 'source-over';
+        const lineCount = Math.floor(3 + amt * 7);
+        for (let i = 0; i < lineCount; i++) {
+          const ly = hash(seed * 71 + i * 11) * H;
+          const lh = 2 + hash(seed * 53 + i * 3) * 6;
+          targetCtx.fillStyle = i % 2 === 0
+            ? rgbaStr(config.accentColor, 0.16 + amt * 0.35)
+            : rgbaStr(config.redColor, 0.16 + amt * 0.35);
+          targetCtx.fillRect(0, ly, W, lh);
+        }
+        targetCtx.restore();
+      }
+
+      // ============================================================
+      // 7. HUD & LIVE AUDIO WAVEFORM BAR
+      // ============================================================
+      function drawMinimalHUD(ctx, sceneIdx, globalT, B, alpha = 1) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = `600 22px ${FONT_MONO}`;
+        ctx.fillStyle = 'rgba(230, 240, 255, 0.72)';
+        ctx.shadowColor = rgbaStr(config.accentColor, 0.28);
+        ctx.shadowBlur = 10;
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(config.hudLeft, 68, 66);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(config.hudRight, W - 68, 66);
+
+        ctx.restore();
+      }
+
+      function drawAudioVisualizer(ctx, tint = 'rgba(235, 245, 255, 0.85)', alpha = 1) {
+        if (alpha <= 0.01) return;
+        const bars = 19;
+        const barW = 3.2;
+        const gap = 3.8;
+        const totalW = bars * barW + (bars - 1) * gap;
+        const startX = CX - totalW * 0.5;
+        const baseY = H - 56;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = tint;
+        ctx.shadowColor = tint;
+        ctx.shadowBlur = 8;
+
+        for (let i = 0; i < bars; i++) {
+          const val = audioCtrl.spectrum[i] || 0.1;
+          const h = clamp(4 + val * 28, 3, 34);
+          const x = startX + i * (barW + gap);
+          const y = baseY - h * 0.5;
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, h, 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 8. SCENE RENDERERS (UPGRADED FROM STORYBOARD)
+      // ============================================================
+      function renderScene1(ctx, t, globalT, B) {
+        const cutT = 6 * B;
+        const accent = config.accentColor;
+        const danger = config.redColor;
+
+        if (t < cutT) {
+          // Deep navy-black atmospheric space
+          const bg = ctx.createRadialGradient(CX, CY * 0.82, 30, CX, CY, 760);
+          bg.addColorStop(0, '#091430');
+          bg.addColorStop(0.52, '#040818');
+          bg.addColorStop(1, '#020309');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          // Drifting depth dust
+          ctx.save();
+          for (const m of motes) {
+            const mx = ((m.x + m.vx * t) % W + W) % W;
+            const my = ((m.y + m.vy * t) % H + H) % H;
+            const tw = 0.14 + 0.24 * Math.sin(t * 2.5 + m.phase);
+            ctx.fillStyle = rgbaStr(accent, tw);
+            ctx.beginPath();
+            ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          const camScale = lerp(0.96, 1.06, t / cutT);
+          ctx.save();
+          ctx.translate(CX, CY);
+          ctx.scale(camScale, camScale);
+          ctx.translate(-CX, -CY);
+
+          // Subtle HUD center frame box (like Frame 2)
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(CX - 310, CY - 145, 620, 290);
+          ctx.restore();
+
+          // Type-on reveal for Line 1 ("And you want me")
+          const full1 = config.s1Line1;
+          const typeProg = easeOutCubic(seg(t, 0.04, 1.05));
+          const charCount = Math.max(1, Math.round(full1.length * typeProg));
+          const typedText = full1.slice(0, charCount);
+
+          drawGlowText(ctx, typedText, CX, CY - 46, {
+            weight: 800,
+            size: 86,
+            maxWidth: 880,
+            fill: config.textColor,
+            glowColor: 'rgba(180, 220, 255, 0.6)',
+            glowBlur: 24,
+            alpha: seg(t, 0.02, 0.18)
+          });
+
+          // Line 2: "to" (white) + "change?" (huge glowing bright cyan)
+          const p2 = easeOutExpo(seg(t, 0.85, 1.5));
+          const p3 = easeOutExpo(seg(t, 1.15, 1.85));
+          const cyanSurge = Math.sin(seg(t, 1.2, cutT) * Math.PI) + audioCtrl.bass * 0.25;
+
+          const pfxSize = fitFontSize(ctx, config.s1Prefix, 800, 80, 260);
+          const hiSize = fitFontSize(ctx, config.s1Highlight, 900, 128, 620);
+
+          ctx.font = `800 ${pfxSize}px ${activeFontFamily}`;
+          const wPfx = config.s1Prefix ? ctx.measureText(config.s1Prefix).width : 0;
+          ctx.font = `900 ${hiSize}px ${activeFontFamily}`;
+          const wHi = config.s1Highlight ? ctx.measureText(config.s1Highlight).width : 0;
+          const gap = wPfx > 0 && wHi > 0 ? 32 : 0;
+          const totalW = wPfx + gap + wHi;
+          const startX = CX - totalW * 0.5;
+
+          if (config.s1Prefix) {
+            drawGlowText(ctx, config.s1Prefix, startX + wPfx * 0.5, CY + 62 + (1 - p2) * 24, {
+              weight: 800,
+              size: pfxSize,
+              fill: config.textColor,
+              glowColor: 'rgba(195, 225, 255, 0.65)',
+              glowBlur: 24,
+              alpha: p2
+            });
+          }
+
+          if (config.s1Highlight) {
+            ctx.save();
+            const hX = startX + wPfx + gap + wHi * 0.5;
+            const hY = CY + 60;
+            const hSc = lerp(0.84, 1.0, p3) * (1 + cyanSurge * 0.03);
+            ctx.translate(hX, hY);
+            ctx.scale(hSc, hSc);
+            drawGlowText(ctx, config.s1Highlight, 0, 0, {
+              weight: 900,
+              size: hiSize,
+              fill: '#b9fbff',
+              glowColor: accent,
+              glowBlur: 40 + cyanSurge * 24,
+              outerGlowColor: accent,
+              outerGlowBlur: 95,
+              alpha: p3
+            });
+            ctx.restore();
+          }
+
+          // Subtle tiny echo below ("and you want me to change?")
+          drawGlowText(ctx, config.s1Sub, CX, CY + 190, {
+            weight: 500,
+            size: 20,
+            maxWidth: 720,
+            fill: 'rgba(220, 235, 255, 0.52)',
+            glowColor: rgbaStr(accent, 0.35),
+            glowBlur: 10,
+            alpha: seg(t, 1.25, 1.8) * 0.72
+          });
+
+          ctx.restore();
+
+          drawMinimalHUD(ctx, 0, globalT, B, seg(t, 0, 0.25));
+          drawAudioVisualizer(ctx, rgbaStr(accent, 0.82), seg(t, 0, 0.25));
+        } else {
+          // Red flash cut + camera shake + giant white word with glowing neon red outline echo
+          const ct = t - cutT;
+          const shakeEnv = Math.exp(-ct * 9.5);
+          const seed = Math.floor(t * 60);
+          const shakeX = signedNoise(seed * 3.1) * 38 * shakeEnv;
+          const shakeY = signedNoise(seed * 5.7) * 32 * shakeEnv;
+          const shakeRot = signedNoise(seed * 7.9) * 0.036 * shakeEnv;
+
+          const bg = ctx.createRadialGradient(CX, CY, 20, CX, CY, 720);
+          bg.addColorStop(0, rgbaStr(danger, 0.16));
+          bg.addColorStop(0.55, '#0b0003');
+          bg.addColorStop(1, '#020001');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          const slam = easeOutExpo(seg(ct, 0, 0.22));
+          const textScale = lerp(1.52, 1.02, slam) + ct * 0.06;
+
+          ctx.save();
+          ctx.translate(CX + shakeX, CY + shakeY);
+          ctx.rotate(shakeRot);
+          ctx.scale(textScale, textScale);
+
+          // Thin neon red outline echo displaced behind (matching Frame 3!)
+          drawGlowText(ctx, config.s1Drop, -10, 14, {
+            weight: 900,
+            size: 292,
+            maxWidth: 960,
+            strokeOnly: true,
+            strokeColor: rgbaStr(danger, 0.88),
+            strokeWidth: 3.5,
+            glowColor: danger,
+            glowBlur: 30,
+            alpha: 0.9
+          });
+
+          drawGlowText(ctx, config.s1Drop, 0, 0, {
+            weight: 900,
+            size: 278,
+            maxWidth: 940,
+            fill: config.textColor,
+            glowColor: danger,
+            glowBlur: 48,
+            outerGlowColor: danger,
+            outerGlowBlur: 115,
+            alpha: 1
+          });
+          ctx.restore();
+
+          const flashAlpha = Math.exp(-ct * 16.5) * 0.9;
+          if (flashAlpha > 0.01) {
+            ctx.fillStyle = rgbaStr(danger, flashAlpha);
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          drawMinimalHUD(ctx, 0, globalT, B, 0.85);
+          drawAudioVisualizer(ctx, rgbaStr(danger, 0.88), 0.9);
+        }
+
+        if (globalT < 0.14) {
+          ctx.fillStyle = `rgba(2, 3, 9, ${1 - globalT / 0.14})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      function renderScene2(ctx, t, globalT, B) {
+        const dur = 4 * B;
+        const snapT = 2 * B;
+        const beatPhase = (t % B) / B;
+        const beatPulse = Math.max(Math.pow(1 - beatPhase, 3.6), audioCtrl.bass * 0.55);
+
+        const bg = ctx.createRadialGradient(CX, CY, 30, CX, CY, 740);
+        bg.addColorStop(0, rgbaStr(config.redColor, 0.24 + beatPulse * 0.14));
+        bg.addColorStop(0.55, '#110105');
+        bg.addColorStop(1, '#040002');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const camScale = 1.0 + beatPulse * 0.068;
+        const camRot = Math.sin(t * 2.4) * 0.014;
+
+        ctx.save();
+        ctx.translate(CX, CY);
+        ctx.scale(camScale, camScale);
+        ctx.rotate(camRot);
+        ctx.translate(-CX, -CY);
+
+        drawNeonRubiksGrid(ctx, t, dur, beatPulse);
+
+        fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fxCtx.clearRect(0, 0, W, H);
+
+        if (t < snapT) {
+          const enter = easeOutExpo(seg(t, 0, 0.18));
+          const whipOut = easeInExpo(seg(t, snapT - 0.12, snapT));
+          const sc = lerp(1.18, 1.0, enter) * (1 - whipOut * 0.35);
+          const dy = -whipOut * 220;
+
+          fxCtx.save();
+          fxCtx.translate(CX, CY + dy);
+          fxCtx.scale(sc, sc);
+          drawGlowText(fxCtx, config.s2WordA, 0, 0, {
+            weight: 900,
+            size: 215,
+            maxWidth: 740,
+            fill: config.textColor,
+            glowColor: 'rgba(255, 255, 255, 0.8)',
+            glowBlur: 28,
+            darkBackdrop: true,
+            alpha: 1 - whipOut * 0.45
+          });
+          fxCtx.restore();
+
+          drawDirectionalBlur(ctx, fxCanvas, 0, whipOut > 0.02 ? whipOut * 110 : (1 - enter) * -65, 12, 0.9, 1.0);
+        } else {
+          const st = t - snapT;
+          const snapIn = easeOutExpo(seg(st, 0, 0.24));
+          const sc = lerp(1.62, 1.02, snapIn);
+          const dy = (1 - snapIn) * 140;
+
+          fxCtx.save();
+          fxCtx.translate(CX, CY + dy);
+          fxCtx.scale(sc, sc);
+          drawGlowText(fxCtx, config.s2WordB, 0, 0, {
+            weight: 900,
+            size: 220,
+            maxWidth: 740,
+            fill: config.textColor,
+            glowColor: 'rgba(255, 255, 255, 0.85)',
+            glowBlur: 32,
+            darkBackdrop: true,
+            alpha: 1
+          });
+          fxCtx.restore();
+
+          const blurMag = 1 - snapIn;
+          drawDirectionalBlur(ctx, fxCanvas, blurMag * -32, blurMag * -115, 14, 0.95, clamp(0.45 + snapIn * 0.55));
+        }
+
+        ctx.restore();
+
+        if (t >= snapT && t < snapT + 0.14) {
+          ctx.fillStyle = rgbaStr(config.redColor, Math.exp(-(t - snapT) * 20) * 0.38);
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        drawMinimalHUD(ctx, 1, globalT, B, 0.65);
+        drawAudioVisualizer(ctx, rgbaStr(config.redColor, 0.9), 0.95);
+      }
+
+      function renderScene3(ctx, t, globalT, B) {
+        const dur = 4 * B;
+        const half = dur * 0.5;
+
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#01030b');
+        bg.addColorStop(0.48, '#040c22');
+        bg.addColorStop(1, '#020511');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        let glitchAmt = 0;
+        let shakeX = 0, shakeY = 0;
+        if (t >= half - 0.04) {
+          const gt = Math.max(0, t - half);
+          const env = Math.exp(-gt * 3.1) * (gt < 0.75 ? 1 : 0);
+          const burst = 0.6 + 0.4 * Math.abs(Math.sin(gt * 38));
+          glitchAmt = clamp(env * burst, 0, 1);
+
+          const seed = Math.floor(t * 60);
+          shakeX = signedNoise(seed * 4.3) * 28 * glitchAmt;
+          shakeY = signedNoise(seed * 6.9) * 22 * glitchAmt;
+        }
+
+        ctx.save();
+        ctx.translate(shakeX, shakeY);
+
+        const accRgb = hexToRgb(config.accentColor);
+        drawPerspectiveGridFloor(ctx, t, {
+          rgb: [Math.round(accRgb[0] * 0.45 + 30), Math.round(accRgb[1] * 0.65 + 40), 255],
+          horizonY: CY - 18,
+          floorY: 220,
+          speed: 920,
+          pitch: 0.036,
+          roll: Math.sin(t * 1.4) * 0.015,
+          intensity: 1.0
+        });
+
+        const zoomProg = t / dur;
+        const mainScale = lerp(0.62, 1.24, easeOutCubic(zoomProg));
+        const echoScale = lerp(0.56, 1.12, zoomProg);
+
+        // Left-stacked hollow outline echoes ("AND" / "AND") matching Frame 6!
+        ctx.save();
+        ctx.translate(CX - 235 * echoScale, CY - 75 * echoScale);
+        ctx.scale(echoScale, echoScale);
+        ctx.rotate(-0.04);
+        drawGlowText(ctx, config.s3Echo, 0, -56, {
+          weight: 900,
+          size: 132,
+          maxWidth: 420,
+          strokeOnly: true,
+          strokeColor: 'rgba(170, 225, 255, 0.45)',
+          strokeWidth: 2.6,
+          glowColor: rgbaStr(config.accentColor, 0.45),
+          glowBlur: 18,
+          alpha: clamp(seg(t, 0, 0.22), 0, 0.9)
+        });
+        drawGlowText(ctx, config.s3Echo, 0, 72, {
+          weight: 900,
+          size: 132,
+          maxWidth: 420,
+          strokeOnly: true,
+          strokeColor: 'rgba(170, 225, 255, 0.32)',
+          strokeWidth: 2.2,
+          glowColor: rgbaStr(config.accentColor, 0.35),
+          glowBlur: 14,
+          alpha: clamp(seg(t, 0.06, 0.28), 0, 0.8)
+        });
+        ctx.restore();
+
+        // Main bold glowing white text ("YOU") on right/center zooming toward camera
+        ctx.save();
+        ctx.translate(CX + 135 * mainScale, CY - 12 * mainScale);
+        ctx.scale(mainScale, mainScale);
+        ctx.rotate(-0.03);
+        drawGlowText(ctx, config.s3Main, 0, 0, {
+          weight: 900,
+          size: 168,
+          maxWidth: 580,
+          fill: config.textColor,
+          glowColor: rgbaStr(config.accentColor, 0.78),
+          glowBlur: 34,
+          outerGlowColor: rgbaStr(config.accentColor, 0.5),
+          outerGlowBlur: 75,
+          darkBackdrop: true,
+          alpha: easeOutCubic(seg(t, 0, 0.16))
+        });
+        ctx.restore();
+
+        // Brief glitch center echo word ("to") during RGB glitch (Frame 7!)
+        if (glitchAmt > 0.25 && config.s3GlitchWord) {
+          drawGlowText(ctx, config.s3GlitchWord, CX + 30, CY - 140, {
+            weight: 800,
+            size: 112,
+            fill: 'rgba(255,255,255,0.75)',
+            glowColor: config.accentColor,
+            glowBlur: 24,
+            alpha: glitchAmt * 0.75
+          });
+        }
+
+        ctx.restore();
+
+        drawMinimalHUD(ctx, 2, globalT, B, 0.62);
+        drawAudioVisualizer(ctx, rgbaStr(config.accentColor, 0.85), 0.92);
+        return { glitchAmt, seed: Math.floor(t * 60) };
+      }
+
+      function renderScene4(ctx, t, globalT, B) {
+        const dur = 6 * B;
+        const bg = ctx.createRadialGradient(CX, CY, 40, CX, CY, 760);
+        bg.addColorStop(0, '#0c0d14');
+        bg.addColorStop(0.6, '#040407');
+        bg.addColorStop(1, '#010103');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Background HUD rings & scrolling text
+        const t1 = 1.5 * B;
+        const t2 = 3.0 * B;
+
+        if (t >= t2) {
+          // Scrolling faded background rows ("and they hate me too") matching Frames 10-11
+          ctx.save();
+          ctx.font = `700 28px ${activeFontFamily}`;
+          ctx.fillStyle = rgbaStr(config.accentColor, 0.22);
+          ctx.shadowColor = config.accentColor;
+          ctx.shadowBlur = 12;
+          ctx.textBaseline = 'middle';
+          const phrase = `${config.s4BgText}   `;
+          const pw = Math.max(80, ctx.measureText(phrase).width);
+          const rows = [CY - 125, CY + 125];
+          rows.forEach((ry, idx) => {
+            const dir = idx % 2 === 0 ? 1 : -1;
+            const offset = ((t * 110 * dir) % pw + pw) % pw;
+            for (let x = -pw + offset; x < W + pw; x += pw) {
+              ctx.fillText(phrase, x, ry);
+            }
+          });
+          ctx.restore();
+        }
+
+        // Faint gray circular wireframe HUD rings
+        ctx.save();
+        ctx.translate(CX, CY);
+        const rings = [
+          { r: 175, speed: 0.35, dash: [24, 16], w: 1.3, alpha: 0.16 },
+          { r: 268, speed: -0.25, dash: [64, 20, 10, 20], w: 1.5, alpha: 0.14 },
+          { r: 368, speed: 0.18, dash: [110, 32], w: 1.2, alpha: 0.12 },
+          { r: 465, speed: -0.14, dash: [14, 14], w: 1.1, alpha: 0.09 }
+        ];
+        for (const ring of rings) {
+          ctx.save();
+          ctx.rotate(t * ring.speed);
+          ctx.strokeStyle = `rgba(195, 208, 226, ${ring.alpha})`;
+          ctx.lineWidth = ring.w;
+          ctx.setLineDash(ring.dash);
+          ctx.beginPath();
+          ctx.arc(0, 0, ring.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fxCtx.clearRect(0, 0, W, H);
+
+        if (t < t1) {
+          // Snap Phrase 1 ("I hate" slightly tilted like Frame 8)
+          const p = easeOutExpo(seg(t, 0, 0.22));
+          const ox = (1 - p) * -320;
+          const sc = lerp(1.18, 1.0, p);
+
+          fxCtx.save();
+          fxCtx.translate(CX + ox, CY);
+          fxCtx.rotate(-0.045);
+          fxCtx.scale(sc, sc);
+          drawGlowText(fxCtx, config.s4Word1, 0, 0, {
+            weight: 900,
+            size: 168,
+            maxWidth: 880,
+            fill: config.textColor,
+            glowColor: 'rgba(255, 255, 255, 0.78)',
+            glowBlur: 34,
+            alpha: clamp(p * 1.4, 0, 1)
+          });
+          fxCtx.restore();
+
+          drawDirectionalBlur(ctx, fxCanvas, (1 - p) * -130, 0, 12, 0.95, clamp(0.35 + p * 0.65));
+        } else if (t < t2) {
+          // Snap Phrase 2 ("your friends" stacked tilted like Frame 9)
+          const st = t - t1;
+          const p = easeOutExpo(seg(st, 0, 0.22));
+          const ox = (1 - p) * 340;
+          const sc = lerp(1.18, 1.0, p);
+
+          const words = config.s4Word2.trim().split(/\s+/);
+          const lineA = words.length > 1 ? words.slice(0, Math.ceil(words.length / 2)).join(' ') : config.s4Word2;
+          const lineB = words.length > 1 ? words.slice(Math.ceil(words.length / 2)).join(' ') : '';
+
+          fxCtx.save();
+          fxCtx.translate(CX + ox, CY);
+          fxCtx.rotate(-0.055);
+          fxCtx.scale(sc, sc);
+          if (lineB) {
+            drawGlowText(fxCtx, lineA, 0, -68, { weight: 900, size: 152, maxWidth: 840, fill: config.textColor, glowBlur: 34, alpha: clamp(p * 1.4, 0, 1) });
+            drawGlowText(fxCtx, lineB, 0, 68, { weight: 900, size: 162, maxWidth: 840, fill: config.textColor, glowBlur: 34, alpha: clamp(p * 1.4, 0, 1) });
+          } else {
+            drawGlowText(fxCtx, lineA, 0, 0, { weight: 900, size: 156, maxWidth: 880, fill: config.textColor, glowBlur: 34, alpha: clamp(p * 1.4, 0, 1) });
+          }
+          fxCtx.restore();
+
+          drawDirectionalBlur(ctx, fxCanvas, (1 - p) * 140, 0, 12, 0.95, clamp(0.35 + p * 0.65));
+        } else {
+          // Horizontal camera pan across giant "and they hate me too" -> giant glowing "too" (Frames 10-11!)
+          const st = t - t2;
+          const panDur = dur - t2;
+          const panP = easeInOutCubic(clamp(st / panDur));
+          const enterP = easeOutExpo(seg(st, 0, 0.2));
+
+          const parts = config.s4Pan.trim().split(/\s+/);
+          const lastWord = parts.pop() || '';
+          const firstPart = parts.join(' ');
+
+          const firstSize = 152;
+          const lastSize = 235;
+          fxCtx.font = `900 ${firstSize}px ${activeFontFamily}`;
+          const wFirst = firstPart ? fxCtx.measureText(firstPart).width : 0;
+          fxCtx.font = `900 ${lastSize}px ${activeFontFamily}`;
+          const wLast = lastWord ? fxCtx.measureText(lastWord).width : 0;
+          const gap = wFirst > 0 && wLast > 0 ? 48 : 0;
+          const totalW = wFirst + gap + wLast;
+
+          // Pan from start of phrase in center -> end glowing word in center
+          const startCenterOffset = totalW * 0.5 - Math.min(wFirst * 0.36, 260);
+          const endCenterOffset = -(totalW * 0.5 - wLast * 0.5);
+          const panX = lerp(startCenterOffset, endCenterOffset, panP);
+
+          fxCtx.save();
+          fxCtx.translate(CX + panX, CY);
+
+          if (firstPart) {
+            drawGlowText(fxCtx, firstPart, -totalW * 0.5 + wFirst * 0.5, 0, {
+              weight: 900,
+              size: firstSize,
+              maxWidth: 4000,
+              fill: config.textColor,
+              glowColor: 'rgba(255, 255, 255, 0.78)',
+              glowBlur: 32,
+              alpha: clamp(enterP * 1.4, 0, 1)
+            });
+          }
+
+          if (lastWord) {
+            drawGlowText(fxCtx, lastWord, totalW * 0.5 - wLast * 0.5, -4, {
+              weight: 900,
+              size: lastSize,
+              maxWidth: 4000,
+              fill: '#e6fcff',
+              glowColor: config.accentColor,
+              glowBlur: 44,
+              outerGlowColor: config.accentColor,
+              outerGlowBlur: 95,
+              alpha: clamp(enterP * 1.4, 0, 1)
+            });
+          }
+          fxCtx.restore();
+
+          const panVelocity = Math.sin(panP * Math.PI) * 70 + (1 - enterP) * 95;
+          drawDirectionalBlur(ctx, fxCanvas, panVelocity, 0, 12, 0.85, 1.0);
+        }
+
+        drawMinimalHUD(ctx, 3, globalT, B, 0.6);
+        drawAudioVisualizer(ctx, 'rgba(235, 242, 255, 0.85)', 0.9);
+      }
+
+      function renderScene5(ctx, t, globalT, B) {
+        const dur = 4 * B;
+        const exitStart = 2.55 * B;
+
+        const bg = ctx.createRadialGradient(CX, CY, 30, CX, CY, 740);
+        bg.addColorStop(0, '#0b0c12');
+        bg.addColorStop(0.6, '#030306');
+        bg.addColorStop(1, '#010102');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const exitP = easeInExpo(seg(t, exitStart, dur));
+        const parallaxX = exitP * 180;
+
+        // Subtle glowing particles
+        ctx.save();
+        for (const p of scene5Particles) {
+          const z = p.z - t * 90;
+          const proj = project3D(p.x + p.driftX * t + parallaxX * 0.4, p.y + p.driftY * t, z % 650, 900, 820);
+          if (!proj) continue;
+          const tw = 0.25 + 0.45 * Math.sin(t * 4.0 + p.phase);
+          const rad = Math.max(0.9, p.r * proj[2] * 0.82);
+          const grad = ctx.createRadialGradient(proj[0], proj[1], 0, proj[0], proj[1], rad * 3.6);
+          grad.addColorStop(0, p.warm ? `rgba(255, 225, 175, ${tw})` : `rgba(255, 255, 255, ${tw})`);
+          grad.addColorStop(0.4, rgbaStr(config.accentColor, tw * 0.35));
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(proj[0], proj[1], rad * 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Faint circular ring
+        const popP = easeOutBack(seg(t, 0, 0.34));
+        const ringR = 320 * lerp(0.84, 1.0, easeOutCubic(seg(t, 0, 0.4))) * (1 + exitP * 0.3);
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.18 * (1 - exitP * 0.85)})`;
+        ctx.lineWidth = 1.6;
+        ctx.shadowColor = 'rgba(200, 230, 255, 0.35)';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(CX - parallaxX * 0.3, CY, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Foreground: "i'm" stacked above "through" + 180-deg inverted "through" above + sideways slide "throughhh"
+        fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fxCtx.clearRect(0, 0, W, H);
+
+        const slideX = -exitP * 1350;
+        const exitScale = 1 + exitP * 1.35;
+        const baseScale = lerp(0.62, 1.0, popP) * exitScale;
+
+        // 180-degree rotated upside-down "through" overlapping from above (matching Frame 13!)
+        const invAlpha = clamp(seg(t, 0.35, 0.65), 0, 1) * (1 - exitP * 0.35);
+        if (invAlpha > 0.01) {
+          fxCtx.save();
+          const invDrop = easeOutExpo(seg(t, 0.35, 0.72));
+          fxCtx.translate(CX + slideX * 0.85, CY - 130 * baseScale - (1 - invDrop) * 90);
+          fxCtx.rotate(Math.PI);
+          fxCtx.scale(baseScale * 1.15, baseScale * 1.15);
+          drawGlowText(fxCtx, config.s5Word, 0, 0, {
+            weight: 900,
+            size: 162,
+            maxWidth: 920,
+            fill: config.textColor,
+            glowColor: 'rgba(255, 255, 255, 0.72)',
+            glowBlur: 32,
+            alpha: invAlpha * 0.92
+          });
+          fxCtx.restore();
+        }
+
+        // Main "i'm" + "through" (morphing to stretched "throughhh" on sideways exit!)
+        const mainText = t >= exitStart - 0.12 && config.s5Exit ? config.s5Exit : config.s5Word;
+
+        fxCtx.save();
+        fxCtx.translate(CX + slideX, CY + 24 * baseScale);
+        fxCtx.scale(baseScale, baseScale);
+
+        if (config.s5Top) {
+          drawGlowText(fxCtx, config.s5Top, 0, -90, {
+            weight: 800,
+            size: 72,
+            maxWidth: 420,
+            fill: config.textColor,
+            glowColor: 'rgba(255, 255, 255, 0.75)',
+            glowBlur: 24,
+            alpha: clamp(seg(t, 0, 0.16), 0, 1) * (1 - exitP)
+          });
+        }
+
+        drawGlowText(fxCtx, mainText, 0, 18, {
+          weight: 900,
+          size: 174,
+          maxWidth: 940,
+          fill: config.textColor,
+          glowColor: 'rgba(255, 255, 255, 0.88)',
+          glowBlur: 38,
+          outerGlowColor: rgbaStr(config.accentColor, 0.38),
+          outerGlowBlur: 75,
+          alpha: clamp(seg(t, 0, 0.16), 0, 1)
+        });
+        fxCtx.restore();
+
+        const blurX = exitP > 0.01 ? exitP * 220 : 0;
+        drawDirectionalBlur(ctx, fxCanvas, blurX, 0, 14, 0.98, clamp(1 - exitP * 0.35));
+
+        drawMinimalHUD(ctx, 4, globalT, B, 0.58 * (1 - exitP));
+        drawAudioVisualizer(ctx, 'rgba(235, 242, 255, 0.84)', 0.88 * (1 - exitP * 0.5));
+      }
+
+      function renderScene6(ctx, t, globalT, B) {
+        const dur = 14 * B;
+        const outroStart = 7.4 * B;
+
+        const rawLines = config.s6Cuts
+          .split('\n')
+          .map(s => s.trim())
+          .filter(Boolean);
+        const lines = rawLines.length > 0 ? rawLines : ['READY'];
+
+        if (t < outroStart) {
+          const stepDur = outroStart / lines.length;
+          const idx = Math.min(lines.length - 1, Math.floor(t / stepDur));
+          const phrase = lines[idx];
+          const ct = t - idx * stepDur;
+          const normT = ct / stepDur;
+          const isFirst = idx === 0;
+          const isSecond = idx === 1;
+          const isLast = idx === lines.length - 1;
+
+          const redRgb = hexToRgb(config.redColor);
+
+          if (isFirst) {
+            const bg = ctx.createLinearGradient(0, 0, 0, H);
+            bg.addColorStop(0, '#080103');
+            bg.addColorStop(0.48, rgbaStr(config.redColor, 0.18));
+            bg.addColorStop(1, '#090103');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, W, H);
+
+            drawPerspectiveGridFloor(ctx, t + 10, {
+              rgb: redRgb,
+              horizonY: CY - 16,
+              floorY: 225,
+              speed: 1250,
+              pitch: 0.04,
+              roll: -0.015,
+              intensity: 1.15
+            });
+          } else if (isSecond && ct < 0.14) {
+            const f = 1 - ct / 0.14;
+            ctx.fillStyle = rgbaStr(config.redColor, f * 0.16);
+            ctx.fillRect(0, 0, W, H);
+            drawPerspectiveGridFloor(ctx, t + 10, {
+              rgb: redRgb,
+              horizonY: CY - 16,
+              floorY: 225,
+              speed: 1250,
+              intensity: f * 0.85
+            });
+          } else {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          const endFade = isLast ? 1 - easeInOutCubic(seg(ct, stepDur - 0.24, stepDur)) : 1;
+
+          fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+          fxCtx.clearRect(0, 0, W, H);
+
+          const snap = easeOutExpo(seg(ct, 0, Math.min(0.24, stepDur * 0.55)));
+          const zoomPush = lerp(1.58, 1.0, snap) + normT * 0.08;
+          const rot = (idx % 2 === 0 ? -1 : 1) * 0.025 * (1 - snap * 0.4);
+
+          fxCtx.save();
+          fxCtx.translate(CX, CY);
+          fxCtx.rotate(rot);
+          fxCtx.scale(zoomPush, zoomPush);
+
+          const glowCol = isFirst ? rgbaStr(config.redColor, 0.9) : 'rgba(255, 255, 255, 0.88)';
+          const outerCol = isFirst ? rgbaStr(config.redColor, 0.65) : 'rgba(190, 220, 255, 0.45)';
+
+          // Smart stack if phrase has 2+ words and > 10 chars
+          const words = phrase.split(/\s+/);
+          if (words.length >= 2 && phrase.length > 9) {
+            const mid = Math.ceil(words.length / 2);
+            const topL = words.slice(0, mid).join(' ');
+            const botL = words.slice(mid).join(' ');
+            drawGlowText(fxCtx, topL, 0, -68, {
+              weight: 900,
+              size: 132,
+              maxWidth: 920,
+              fill: config.textColor,
+              glowColor: glowCol,
+              glowBlur: 38,
+              outerGlowColor: outerCol,
+              outerGlowBlur: 76,
+              alpha: endFade
+            });
+            drawGlowText(fxCtx, botL, 0, 68, {
+              weight: 900,
+              size: 148,
+              maxWidth: 920,
+              fill: config.textColor,
+              glowColor: glowCol,
+              glowBlur: 42,
+              outerGlowColor: outerCol,
+              outerGlowBlur: 82,
+              alpha: endFade
+            });
+          } else {
+            drawGlowText(fxCtx, phrase, 0, 0, {
+              weight: 900,
+              size: 176,
+              maxWidth: 920,
+              fill: config.textColor,
+              glowColor: glowCol,
+              glowBlur: 40,
+              outerGlowColor: outerCol,
+              outerGlowBlur: 80,
+              alpha: endFade
+            });
+          }
+          fxCtx.restore();
+
+          const radialStrength = clamp((1 - snap) * 1.15 + 0.14, 0, 1);
+          drawRadialBlur(ctx, fxCanvas, radialStrength, 14);
+
+          const flashA = Math.exp(-ct * 26) * (isFirst ? 0.52 : 0.25);
+          if (flashA > 0.01) {
+            ctx.fillStyle = isFirst ? rgbaStr(config.redColor, flashA) : `rgba(255, 255, 255, ${flashA})`;
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          drawAudioVisualizer(
+            ctx,
+            isFirst ? rgbaStr(config.redColor, 0.9) : 'rgba(255, 255, 255, 0.85)',
+            0.9 * endFade
+          );
+        } else {
+          // Smooth concentric white circles expanding on dark navy background (Frame 20!)
+          const ot = t - outroStart;
+          const oDur = dur - outroStart;
+          const navyIn = easeOutCubic(seg(ot, 0, 0.65));
+          const loopFade = 1 - easeInOutCubic(seg(ot, oDur - 0.55, oDur));
+
+          const bg = ctx.createRadialGradient(CX, CY, 20, CX, CY, 740);
+          bg.addColorStop(0, `rgb(${Math.round(10 * navyIn)}, ${Math.round(26 * navyIn)}, ${Math.round(58 * navyIn)})`);
+          bg.addColorStop(0.55, `rgb(${Math.round(4 * navyIn)}, ${Math.round(10 * navyIn)}, ${Math.round(26 * navyIn)})`);
+          bg.addColorStop(1, `rgb(${Math.round(2 * navyIn)}, ${Math.round(4 * navyIn)}, ${Math.round(12 * navyIn)})`);
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.save();
+          const life = 2.65;
+          const totalRings = 8;
+          for (let i = 0; i < totalRings; i++) {
+            const age = ot - i * 0.34;
+            if (age < 0) continue;
+            const p = (age % life) / life;
+            const radius = lerp(8, 760, easeOutCubic(p));
+            const alpha = Math.sin(p * Math.PI) * 0.72 * navyIn * loopFade;
+            if (alpha <= 0.01) continue;
+
+            ctx.strokeStyle = `rgba(245, 250, 255, ${alpha})`;
+            ctx.lineWidth = lerp(2.2, 1.0, p);
+            ctx.shadowColor = rgbaStr(config.accentColor, 0.45);
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(CX, CY, radius, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          drawAudioVisualizer(ctx, 'rgba(195, 225, 255, 0.75)', (1 - seg(ot, 0.4, 1.8)) * 0.75);
+        }
+      }
+
+      // ============================================================
+      // 9. PLAYBACK, INPUT BINDINGS, FILE UPLOADS & VIDEO EXPORT
+      // ============================================================
+      let isPlaying = true;
+      let elapsed = 0;
+      let lastTs = performance.now();
+
+      const playBtn = document.getElementById('playBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const exportBtn = document.getElementById('exportBtn');
+      const fsBtn = document.getElementById('fsBtn');
+      const scrubber = document.getElementById('scrubber');
+      const scrubberFill = document.getElementById('scrubberFill');
+      const scrubberTicks = document.getElementById('scrubberTicks');
+      const timecode = document.getElementById('timecode');
+      const scenePills = Array.from(document.querySelectorAll('.scene-pill'));
+      const stageWrap = document.getElementById('stageWrap');
+
+      const audioFileInput = document.getElementById('audioFileInput');
+      const audioFileName = document.getElementById('audioFileName');
+      const audioFileMeta = document.getElementById('audioFileMeta');
+      const clearAudioBtn = document.getElementById('clearAudioBtn');
+      const audioOffsetInput = document.getElementById('audioOffset');
+      const bpmInput = document.getElementById('bpmInput');
+      const volumeInput = document.getElementById('volumeInput');
+
+      const fontFileInput = document.getElementById('fontFileInput');
+      const fontFileName = document.getElementById('fontFileName');
+      const clearFontBtn = document.getElementById('clearFontBtn');
+
+      function rebuildTicks() {
+        scrubberTicks.innerHTML = '';
+        const { scenes, total } = getTimeline();
+        for (let i = 1; i < scenes.length; i++) {
+          const tick = document.createElement('div');
+          tick.className = 'scrubber-tick';
+          tick.style.left = `${(scenes[i].start / total) * 100}%`;
+          scrubberTicks.appendChild(tick);
+        }
+      }
+      rebuildTicks();
+
+      function renderFrame(t) {
+        const { B, scenes, total } = getTimeline();
+        let activeScene = scenes[0];
+        for (let i = scenes.length - 1; i >= 0; i--) {
+          if (t >= scenes[i].start) {
+            activeScene = scenes[i];
+            break;
+          }
+        }
+        const localT = t - activeScene.start;
+
+        sCtx.setTransform(1, 0, 0, 1, 0, 0);
+        sCtx.globalCompositeOperation = 'source-over';
+        sCtx.globalAlpha = 1;
+
+        let post = null;
+        switch (activeScene.id) {
+          case 0: renderScene1(sCtx, localT, t, B); break;
+          case 1: renderScene2(sCtx, localT, t, B); break;
+          case 2: post = renderScene3(sCtx, localT, t, B); break;
+          case 3: renderScene4(sCtx, localT, t, B); break;
+          case 4: renderScene5(sCtx, localT, t, B); break;
+          case 5: renderScene6(sCtx, localT, t, B); break;
+        }
+
+        stageCtx.setTransform(1, 0, 0, 1, 0, 0);
+        stageCtx.globalCompositeOperation = 'source-over';
+        stageCtx.globalAlpha = 1;
+
+        if (post && post.glitchAmt * config.glitchAmt > 0.015) {
+          compositeWithRGBGlitch(stageCtx, sceneCanvas, post.glitchAmt, post.seed);
+        } else {
+          stageCtx.drawImage(sceneCanvas, 0, 0);
+        }
+
+        scrubberFill.style.width = `${(t / total) * 100}%`;
+        timecode.textContent = `${t.toFixed(2).padStart(5, '0')} / ${total.toFixed(2)}s`;
+        for (const pill of scenePills) {
+          pill.classList.toggle('active', Number(pill.dataset.scene) === activeScene.id);
+        }
+      }
+
+      function setPlaying(next) {
+        isPlaying = next;
+        playBtn.textContent = isPlaying ? 'Pause' : 'Play';
+        audioCtrl.lastStep = -1;
+        audioCtrl.syncFilePlayback(elapsed, isPlaying, true);
+      }
+
+      function seekTo(sec) {
+        const { total } = getTimeline();
+        elapsed = clamp(sec, 0, total - 0.001);
+        audioCtrl.lastStep = -1;
+        audioCtrl.syncFilePlayback(elapsed, isPlaying, true);
+        renderFrame(elapsed);
+      }
+
+      playBtn.addEventListener('click', () => setPlaying(!isPlaying));
+      restartBtn.addEventListener('click', () => {
+        elapsed = 0;
+        setPlaying(true);
+        audioCtrl.syncFilePlayback(0, true, true);
+        renderFrame(0);
+      });
+
+      soundBtn.addEventListener('click', () => {
+        if (audioCtrl.hasFile) {
+          audioCtrl.setVolume(audioCtrl.volume > 0 ? 0 : Number(volumeInput.value));
+          soundBtn.textContent = audioCtrl.volume > 0 ? 'Audio: File' : 'Audio: Muted';
+          return;
+        }
+        const on = audioCtrl.toggleSynth();
+        soundBtn.textContent = on ? 'Synth: On' : 'Synth: Off';
+        soundBtn.classList.toggle('primary', on);
+      });
+
+      fsBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) stageWrap.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+      });
+
+      for (const pill of scenePills) {
+        pill.addEventListener('click', () => {
+          const { scenes } = getTimeline();
+          seekTo(scenes[Number(pill.dataset.scene)].start + 0.001);
+        });
+      }
+
+      document.querySelectorAll('[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { scenes } = getTimeline();
+          seekTo(scenes[Number(btn.dataset.jump)].start + 0.001);
+        });
+      });
+
+      // Live bindings for all input boxes
+      function syncInputsFromConfig() {
+        document.querySelectorAll('[data-cfg]').forEach(el => {
+          const key = el.dataset.cfg;
+          if (key in config) el.value = config[key];
+        });
+      }
+
+      document.querySelectorAll('[data-cfg]').forEach(el => {
+        el.addEventListener('input', () => {
+          const key = el.dataset.cfg;
+          config[key] = el.type === 'range' || el.type === 'number' ? Number(el.value) : el.value;
+          renderFrame(elapsed);
+        });
+      });
+
+      bpmInput.addEventListener('input', () => {
+        config.bpm = clamp(Number(bpmInput.value) || 128, 60, 200);
+        rebuildTicks();
+        elapsed = clamp(elapsed, 0, getTimeline().total - 0.001);
+        renderFrame(elapsed);
+      });
+
+      audioOffsetInput.addEventListener('input', () => {
+        audioCtrl.audioOffset = Math.max(0, Number(audioOffsetInput.value) || 0);
+        audioCtrl.syncFilePlayback(elapsed, isPlaying, true);
+      });
+
+      volumeInput.addEventListener('input', () => {
+        audioCtrl.setVolume(Number(volumeInput.value));
+      });
+
+      // Presets
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = PRESETS[btn.dataset.preset];
+          if (!preset) return;
+          Object.assign(config, preset);
+          syncInputsFromConfig();
+          renderFrame(elapsed);
+        });
+      });
+
+      // Audio file upload
+      audioFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const el = audioCtrl.loadFile(file);
+        audioFileName.textContent = file.name;
+        audioFileMeta.textContent = 'Loading audio...';
+        clearAudioBtn.style.display = 'inline-flex';
+        soundBtn.textContent = 'Audio: File';
+        soundBtn.classList.add('primary');
+
+        el.onloadedmetadata = () => {
+          audioFileMeta.textContent = `${el.duration.toFixed(1)}s · Synced to timeline`;
+          audioCtrl.syncFilePlayback(elapsed, isPlaying, true);
+        };
+      });
+
+      clearAudioBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audioCtrl.clearFile();
+        audioFileInput.value = '';
+        audioFileName.textContent = 'Choose audio file or drop MP3/WAV here...';
+        audioFileMeta.textContent = 'No file selected · Built-in synth available';
+        clearAudioBtn.style.display = 'none';
+        soundBtn.textContent = 'Synth: Off';
+        soundBtn.classList.remove('primary');
+      });
+
+      // Custom Font file upload
+      fontFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const ff = new FontFace('UserCustomKineticFont', buf);
+          await ff.load();
+          document.fonts.add(ff);
+          activeFontFamily = `"UserCustomKineticFont", ${DEFAULT_SANS}`;
+          fontFileName.textContent = `Loaded: ${file.name}`;
+          clearFontBtn.style.display = 'inline-flex';
+          renderFrame(elapsed);
+        } catch {
+          fontFileName.textContent = 'Could not load font file';
+        }
+      });
+
+      clearFontBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeFontFamily = DEFAULT_SANS;
+        fontFileInput.value = '';
+        fontFileName.textContent = 'Choose custom font file...';
+        clearFontBtn.style.display = 'none';
+        renderFrame(elapsed);
+      });
+
+      // Scrubber dragging
+      let scrubbing = false;
+      const scrubPtr = (e) => {
+        const rect = scrubber.getBoundingClientRect();
+        const ratio = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        seekTo(ratio * getTimeline().total);
+      };
+      scrubber.addEventListener('pointerdown', (e) => {
+        scrubbing = true;
+        scrubber.setPointerCapture(e.pointerId);
+        scrubPtr(e);
+      });
+      scrubber.addEventListener('pointermove', (e) => {
+        if (scrubbing) scrubPtr(e);
+      });
+      scrubber.addEventListener('pointerup', (e) => {
+        scrubbing = false;
+        scrubber.releasePointerCapture?.(e.pointerId);
+      });
+
+      // Video Export (.webm) via MediaRecorder
+      let recorder = null;
+      let exporting = false;
+      exportBtn.addEventListener('click', () => {
+        if (exporting && recorder) {
+          recorder.stop();
+          return;
+        }
+        if (typeof MediaRecorder === 'undefined' || !stageCanvas.captureStream) {
+          alert('Video export requires a modern desktop browser supporting MediaRecorder.');
+          return;
+        }
+
+        const stream = stageCanvas.captureStream(60);
+        if (audioCtrl.mediaDest && (audioCtrl.hasFile || audioCtrl.synthEnabled)) {
+          const tracks = audioCtrl.mediaDest.stream.getAudioTracks();
+          if (tracks.length > 0) stream.addTrack(tracks[0]);
+        }
+
+        const mimeCandidates = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm'
+        ];
+        const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+        const chunks = [];
+
+        recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 10_000_000 } : undefined);
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+        };
+        recorder.onstop = () => {
+          exporting = false;
+          exportBtn.textContent = 'Export Video';
+          exportBtn.classList.remove('danger');
+          if (chunks.length > 0) {
+            const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'kinetic-typography-1x1.webm';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+          }
+        };
+
+        elapsed = 0;
+        setPlaying(true);
+        audioCtrl.syncFilePlayback(0, true, true);
+        exporting = true;
+        exportBtn.classList.add('danger');
+        recorder.start(100);
+      });
+
+      // Keyboard shortcut F for fullscreen (when not typing inside input box)
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          setPlaying(!isPlaying);
+        } else if (e.key === 'f' || e.key === 'F') {
+          fsBtn.click();
+        }
+      });
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        const { B, total } = getTimeline();
+        if (isPlaying && !scrubbing) {
+          elapsed += dt;
+          if (elapsed >= total) {
+            if (exporting && recorder && recorder.state === 'recording') {
+              elapsed = total - 0.001;
+              renderFrame(elapsed);
+              recorder.stop();
+            } else {
+              elapsed %= total;
+              audioCtrl.lastStep = -1;
+              audioCtrl.syncFilePlayback(elapsed, true, true);
+            }
+          }
+          if (exporting) {
+            const pct = Math.min(99, Math.round((elapsed / total) * 100));
+            exportBtn.textContent = `Recording ${pct}% (Stop)`;
+          }
+          audioCtrl.update(elapsed, B, true);
+          renderFrame(elapsed);
+        } else {
+          audioCtrl.update(elapsed, B, false);
+          renderFrame(elapsed);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      renderFrame(0);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
